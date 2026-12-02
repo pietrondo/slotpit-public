@@ -1,0 +1,80 @@
+[package]
+name = "slotpit"
+version = "0.25.0"
+edition = "2024"
+
+[lib]
+# The cdylib is what `cargo apk` packages for Android; the rlib lets src/main.rs
+# link the same code on desktop.
+crate-type = ["lib", "cdylib"]
+
+[features]
+# Dev-only entry points (harness CSV, music export). Release builds turn them off.
+default = ["devtools"]
+devtools = []
+# `cargo run --features fast` dynamic-links Bevy: relinks drop from ~20 s to ~1 s.
+fast = ["bevy/dynamic_linking"]
+
+[dependencies]
+# Bevy's default platform enables `android-game-activity`, which cargo-apk's
+# NativeActivity cannot use. This list is Bevy's `2d + 3d + ui` default set with
+# `android-native-activity` swapped in, so desktop behaviour is unchanged.
+bevy = { version = "0.18.1", default-features = false, features = [
+    "wav",
+    "default_app",
+    "std",
+    "bevy_winit",
+    "default_font",
+    "multi_threaded",
+    "webgl2",
+    "x11",
+    "wayland",
+    "sysinfo_plugin",
+    "bevy_gilrs",
+    "android-native-activity",
+    "android_shared_stdcxx",
+    "2d_bevy_render",
+    "3d_bevy_render",
+    "ui_api",
+    "ui_bevy_render",
+    "scene",
+    "audio",
+    "picking",
+] }
+bevy_egui = { version = "0.39.0", default-features = false, features = ["default_fonts", "render"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[package.metadata.android]
+package = "com.pietrondo.slotpit"
+apk_name = "slotpit"
+# Only arm64: this is the rustup target the build script installs.
+build_targets = ["aarch64-linux-android"]
+assets = "assets"
+
+[package.metadata.android.sdk]
+target_sdk_version = 34
+min_sdk_version = 24
+
+[package.metadata.android.application]
+label = "SlotPit"
+
+
+[lints.clippy]
+# Bevy systems and query types are legitimately wide.
+too_many_arguments = "allow"
+type_complexity = "allow"
+
+[profile.dev]
+# Bevy at opt-level 0 renders a slideshow; this keeps `cargo run` playable while
+# our own crate still rebuilds incrementally.
+opt-level = 1
+debug = 1
+
+[profile.dev.package."*"]
+# Dependencies compile once and then sit still: pay for the optimisation there.
+opt-level = 3
+debug = false
+
+[profile.release]
+# Smaller download for the same speed: symbols are dead weight in a game binary.
+strip = "symbols"
