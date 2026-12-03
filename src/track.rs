@@ -27,7 +27,27 @@ pub struct Bead {
     pub distance: f32,
     pub width: f32,
     pub can_switch_lane: bool,
+    /// Banking of the ribbon in radians: 0 flat, ~0.92 on a velodrome turn.
+    pub bank: f32,
 }
+
+impl Bead {
+    /// Speed a car needs to stay on this banked ribbon: gravity pulls a slow car
+    /// down the slope, so the inside of a parabolica has a minimum speed.
+    pub fn bank_min_speed(&self) -> f32 {
+        if self.bank < BANK_FALL_ANGLE || self.curvature <= 1e-4 {
+            return 0.0;
+        }
+        let radius = 1.0 / self.curvature;
+        (9.81 * radius * self.bank.tan()).sqrt()
+    }
+}
+
+/// Below this banking (radians, ~29 deg) the ribbon counts as flat.
+pub const BANK_FALL_ANGLE: f32 = 0.5;
+
+/// Lean of a banked circuit's wide corners, in radians (~53 deg).
+pub const BANKED_LIMIT: f32 = 0.92;
 
 /// Marker component for spawned 3D track geometry and colliders.
 #[derive(Component)]
@@ -143,11 +163,18 @@ impl TrackSpline {
             let next_t = raw_tangents[(i + 1) % total_samples];
             let prev_t = raw_tangents[(i + total_samples - 1) % total_samples];
             let binormal = tangent.cross(transport).normalize_or_zero();
-            let bank_angle = ((next_t - prev_t).dot(binormal) * 5.0).clamp(-0.22, 0.22);
+            let curvature = smoothed_curvatures[i];
+            let turn = (next_t - prev_t).dot(binormal);
+            // Banked circuits lean hard, but the lean follows the plan curvature:
+            // only a real wide corner becomes a wall, a kink in the spline stays flat.
+            let bank_angle = if preset.banked() {
+                let lean = (curvature / 0.075).clamp(0.0, 1.0);
+                turn.signum() * lean * BANKED_LIMIT
+            } else {
+                (turn * 5.0).clamp(-0.22, 0.22)
+            };
             let normal = (Quat::from_axis_angle(tangent, bank_angle) * transport).normalize_or_zero();
             transported_up = transport;
-
-            let curvature = smoothed_curvatures[i];
 
             // Allow lane switching on relatively straight sections before corners.
             let can_switch_lane = curvature < 0.032;
@@ -160,6 +187,7 @@ impl TrackSpline {
                 distance: cumulative_dist,
                 width: track_width,
                 can_switch_lane,
+                bank: bank_angle.abs(),
             });
         }
 
@@ -205,6 +233,7 @@ impl TrackSpline {
         let normal = a.normal.lerp(b.normal, alpha).normalize_or_zero();
         let curvature = a.curvature + (b.curvature - a.curvature) * alpha;
         let width = a.width + (b.width - a.width) * alpha;
+        let bank = a.bank + (b.bank - a.bank) * alpha;
 
         (
             idx,
@@ -216,8 +245,25 @@ impl TrackSpline {
                 distance: d,
                 width,
                 can_switch_lane: a.can_switch_lane && b.can_switch_lane,
+                bank,
             },
         )
+    }
+
+    /// Nearest straight run behind `from`, where a rescued car can build speed again
+    /// before the banked corner it fell off. Falls back to `from - max_back`.
+    pub fn straight_before(&self, from: f32, max_back: f32) -> f32 {
+        let mut d = from;
+        let mut travelled = 0.0;
+        while travelled < max_back {
+            let (_, bead) = self.sample_at_distance(d);
+            if bead.curvature < 0.012 && bead.bank < BANK_FALL_ANGLE {
+                return d;
+            }
+            d -= 2.0;
+            travelled += 2.0;
+        }
+        from - max_back
     }
 
     /// Returns the world-space centerline point of a slot lane at `lane_offset`.
@@ -413,6 +459,57 @@ mod tests {
                 "{preset:?} max curvature {max_curvature:.4} is outside realistic [0.05, 0.22] bounds"
             );
         }
+    }
+
+    #[test]
+    fn banked_presets_lean_harder_than_the_rest() {
+        for preset in [TrackPreset::Velodrome, TrackPreset::Parabolica] {
+            let track = TrackSpline::from_preset(preset);
+            let max_bank = track.beads.iter().map(|b| b.bank).fold(0.0_f32, f32::max);
+            assert!(
+                max_bank > 0.7,
+                "{preset:?} leans only {max_bank:.2} rad: a parabolica has to be steep"
+            );
+            let fastest = track
+                .beads
+                .iter()
+                .map(|b| b.bank_min_speed())
+                .fold(0.0_f32, f32::max);
+            assert!(
+                fastest > 8.0,
+                "{preset:?} asks only {fastest:.1} m/s to hold the banking"
+            );
+            // The grid starts at distance 0, so the line must be on a straight.
+            assert!(
+                track.beads[0].bank < BANK_FALL_ANGLE,
+                "{preset:?} starts the lap inside a banked turn"
+            );
+        }
+        // Every other circuit keeps the shallow lean, so nothing else changes.
+        let flat = TrackSpline::from_preset(TrackPreset::HighSpeedOval);
+        assert!(flat.beads.iter().all(|b| b.bank <= 0.23));
+    }
+
+    #[test]
+    fn a_rescue_finds_a_straight_with_a_run_up() {
+        let track = TrackSpline::from_preset(TrackPreset::Velodrome);
+        // Deep inside the banked end, walking back must reach the straight.
+        let mut worst = 0;
+        for bead in &track.beads {
+            if bead.bank <= BANK_FALL_ANGLE {
+                continue;
+            }
+            let back = track.straight_before(bead.distance, 90.0);
+            let (_, flat) = track.sample_at_distance(back);
+            assert!(
+                flat.bank < BANK_FALL_ANGLE && flat.curvature < 0.012,
+                "rescue point {back:.1}m is not a straight"
+            );
+            let gap = (bead.distance - back).rem_euclid(track.total_length);
+            assert!(gap <= 90.5, "rescue point is {gap:.1}m behind the corner");
+            worst = worst.max(1);
+        }
+        assert_eq!(worst, 1, "the velodrome has no banked section");
     }
 
     #[test]

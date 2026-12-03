@@ -5,8 +5,8 @@ use super::*;
 #[test]
 fn high_speed_on_curved_bead_exceeds_deslot_threshold() {
     let physics = CarPhysics::default();
-    let (_, _, safe_ratio) = calculate_forces(10.0, 0.12, 0.0, false, &physics);
-    let (_, _, deslot_ratio) = calculate_forces(26.0, 0.12, 0.0, false, &physics);
+    let (_, _, safe_ratio) = calculate_forces(10.0, 0.12, 0.0, false, 0.0, &physics);
+    let (_, _, deslot_ratio) = calculate_forces(26.0, 0.12, 0.0, false, 0.0, &physics);
 
     assert!(
         safe_ratio < 1.0,
@@ -27,7 +27,7 @@ fn low_and_moderate_speeds_never_exceed_deslot_threshold_on_any_track() {
         let track = TrackSpline::from_preset(preset);
         for bead in &track.beads {
             let (_, _, ratio) =
-                calculate_forces(15.0, bead.curvature, bead.tangent.y, true, &physics);
+                calculate_forces(15.0, bead.curvature, bead.tangent.y, true, bead.bank, &physics);
             assert!(
                 ratio < 1.0,
                 "{preset:?} exceeded deslot threshold at 15 m/s (curv {:.4}, ratio {ratio:.2})",
@@ -280,7 +280,7 @@ fn mild_drift_zone_scrubs_speed_without_desloting() {
 
     let mut phys = CarPhysics::default();
     // Choose a speed right in the controllable 1.00..=1.16 drift band (~1.10 risk_ratio).
-    let (_, crit, _) = calculate_forces(20.0, sharp_bead.curvature, sharp_bead.tangent.y, false, &phys);
+    let (_, crit, _) = calculate_forces(20.0, sharp_bead.curvature, sharp_bead.tangent.y, false, sharp_bead.bank, &phys);
     let drift_speed = (1.10 * crit / (phys.mass * sharp_bead.curvature.max(1e-4))).sqrt();
     phys.speed = drift_speed;
     phys.throttle = 0.38;

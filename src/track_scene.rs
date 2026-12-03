@@ -457,4 +457,5 @@ pub fn spawn_track_environment(
     }
 
     spawn_trackside_scenery(&mut commands, &mut meshes, &mut materials, &track, &flood_mast_mat);
+    crate::track_ufo::spawn_ufos(&mut commands, &mut meshes, &mut materials, &track);
 }

@@ -24,7 +24,7 @@ pub fn deslot_recovery_system(
     )>,
 ) {
     let dt = time.delta_secs();
-    for (mut transform, mut car, mut physics, dist, mut deslot) in &mut query {
+    for (mut transform, mut car, mut physics, mut dist, mut deslot) in &mut query {
         if !deslot.is_desloted {
             continue;
         }
@@ -46,6 +46,11 @@ pub fn deslot_recovery_system(
             deslot.yaw_rate = 0.0;
 
             // Recover in place where the skid ended (no backward teleportation) and glide back into lane.
+            // A crash with no helicopter (headless runs, tests) still restarts from the
+            // straight the rescue would have used, so it does not fall again at once.
+            if deslot.crashed {
+                dist.distance = deslot.recover_distance;
+            }
             let (idx, bead) = track.sample_at_distance(dist.distance);
             car.lane_offset = resume_lat;
             car.slip_angle_deg = 0.0;

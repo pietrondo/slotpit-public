@@ -45,6 +45,8 @@ pub enum TrackPreset {
     WetHarbor,
     AlpineClimb,
     GlacierSprint,
+    Velodrome,
+    Parabolica,
 }
 
 #[path = "track_curves.rs"]
@@ -62,9 +64,12 @@ mod track_curves_serpentine;
 #[path = "track_curves_ground.rs"]
 mod track_curves_ground;
 
+#[path = "track_curves_banked.rs"]
+mod track_curves_banked;
+
 impl TrackPreset {
     /// Every circuit, ordered by difficulty (easy first): the menus show this order.
-    pub const ALL: [TrackPreset; 41] = [
+    pub const ALL: [TrackPreset; 43] = [
         TrackPreset::HighSpeedOval,
         TrackPreset::DesertLoop,
         TrackPreset::ChromeSpeedway,
@@ -106,6 +111,8 @@ impl TrackPreset {
         TrackPreset::SerpentineRun,
         TrackPreset::AlpineClimb,
         TrackPreset::GlacierSprint,
+        TrackPreset::Velodrome,
+        TrackPreset::Parabolica,
     ];
 
     /// Tracks used by the 6-round GP championship (the career set).
@@ -194,7 +201,14 @@ impl TrackPreset {
             TrackPreset::WetHarbor => "Wet Harbor (Damp)",
             TrackPreset::AlpineClimb => "Alpine Climb (Uphill)",
             TrackPreset::GlacierSprint => "Glacier Sprint (Ice)",
+            TrackPreset::Velodrome => "Velodrome (Parabolica)",
+            TrackPreset::Parabolica => "Neon Parabolica (High Bank)",
         }
+    }
+
+    /// Circuits whose wide corners lean far enough that the turn needs speed.
+    pub fn banked(self) -> bool {
+        matches!(self, TrackPreset::Velodrome | TrackPreset::Parabolica)
     }
 
     /// Ground under the cars: only a few circuits leave the tarmac.

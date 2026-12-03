@@ -30,6 +30,7 @@ pub mod track;
 pub mod track_arena;
 pub mod track_gantry;
 pub mod track_scenery;
+pub mod track_ufo;
 pub mod ui;
 
 use std::fs::{File, OpenOptions};
@@ -488,6 +489,7 @@ pub fn main() {
                 rescue::spin_rotors,
                 scenery::spin_scenery_system,
                 scenery::animate_scenery_system,
+                track_ufo::ufo_drift_system,
                 scenery_life::ferris_spin_system,
                 scenery_life::ferris_orbit_system,
                 scenery_life::crowd_sway_system,

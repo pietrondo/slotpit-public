@@ -24,10 +24,19 @@ pub fn calculate_forces(
     curvature: f32,
     tangent_y: f32,
     lane_changing: bool,
+    bank: f32,
     physics: &CarPhysics,
 ) -> (f32, f32, f32) {
     let cos_slope = (1.0 - tangent_y * tangent_y).max(0.2).sqrt();
-    let critical_force = physics.critical_force(cos_slope, speed);
+    // A banked ribbon carries part of the cornering load: the surface leans into
+    // the turn, so the same car can hold a much faster line.
+    let bank_support = if bank > 0.05 {
+        physics.mass * 9.81 * bank.tan()
+    } else {
+        0.0
+    };
+    let critical_force =
+        physics.critical_force(cos_slope, speed) / bank.cos().max(0.4) + bank_support;
 
     let lane_change_penalty = if lane_changing { 0.007 } else { 0.0 };
     let effective_curvature = curvature + lane_change_penalty;
@@ -174,6 +183,7 @@ pub fn slot_physics_system(
                 deslot.timer = 0.0;
                 deslot.rescue_t = 0.0;
                 deslot.crash_from = transform.translation;
+                deslot.recover_distance = dist.distance;
                 deslot.forward_speed = 0.0;
                 deslot.lateral_offset = 0.0;
                 deslot.lateral_speed = 0.0;
@@ -218,6 +228,11 @@ pub fn slot_physics_system(
         }
 
         if deslot.is_desloted {
+            // Crashed cars belong to the rescue sequence: the helicopter owns their
+            // transform, and `recover_distance` may differ from where they fell.
+            if deslot.crashed {
+                continue;
+            }
             // Barrier-aligned 2.5D spin-out skid along the track surface (no backward teleporting).
             let skid_ds = deslot.forward_speed * dt;
             if let Some(completed) =
@@ -306,6 +321,7 @@ pub fn slot_physics_system(
             bead.curvature,
             bead.tangent.y,
             false,
+            bead.bank,
             &physics,
         );
         // On-throttle rear wheelspin scrubs little speed; lifting off throttle engages strong tire + back-EMF scrub.
@@ -384,6 +400,44 @@ pub fn slot_physics_system(
             continue;
         }
 
+        // Banking has a minimum speed: gravity pulls a slow car down the slope, so
+        // a parabolica taken too gently drops the car off the ribbon. The rescue
+        // puts it back on the straight before the turn for another run-up.
+        let bank_min = bead.bank_min_speed();
+        if bank_min > 0.0 && physics.speed < bank_min * 0.80 {
+            let spd = physics.speed;
+            let back = track.straight_before(dist.distance, 90.0);
+            deslot.is_desloted = true;
+            deslot.crashed = true;
+            deslot.timer = 0.0;
+            deslot.rescue_t = 0.0;
+            deslot.deslot_count += 1;
+            deslot.crash_from = transform.translation;
+            deslot.recover_distance = back;
+            deslot.forward_speed = 0.0;
+            deslot.lateral_offset = car.lane_offset;
+            deslot.lateral_speed = 0.0;
+            deslot.yaw_angle = 0.0;
+            deslot.yaw_rate = 0.0;
+            physics.speed = 0.0;
+            physics.risk_ratio = 0.0;
+            physics.over_limit_timer = 0.0;
+            car.pending_lane_switch = None;
+            if let Some(log) = &logger {
+                log.log(format!(
+                    "[BANK_FALL] {}({}) spd={:.1}m/s need={:.1} bank={:.2}rad dist={:.1}m back={:.1}m",
+                    car.name,
+                    car.car_class.label(),
+                    spd,
+                    bank_min,
+                    bead.bank,
+                    dist.distance,
+                    back
+                ));
+            }
+            continue;
+        }
+
         // Smooth lane-change transition.
         let desired_offset = track.lane_offsets[car.target_lane];
         let offset_delta = desired_offset - car.lane_offset;
@@ -395,6 +449,7 @@ pub fn slot_physics_system(
             bead.curvature,
             bead.tangent.y,
             lane_changing,
+            bead.bank,
             &physics,
         );
         physics.risk_ratio = risk_ratio;

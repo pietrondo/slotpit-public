@@ -557,6 +557,9 @@ impl TrackPreset {
             | TrackPreset::WetHarbor
             | TrackPreset::AlpineClimb
             | TrackPreset::GlacierSprint => super::track_curves_ground::control_points(self),
+            TrackPreset::Velodrome | TrackPreset::Parabolica => {
+                super::track_curves_banked::control_points(self)
+            }
         }
     }
 }

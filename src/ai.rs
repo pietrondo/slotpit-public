@@ -174,7 +174,10 @@ pub fn ai_lookahead_system(
             );
             let effective_offset = (offset - physics.speed * 0.08).max(0.0);
             let allowed_here =
-                (safe_corner * safe_corner + 2.0 * braking_decel * effective_offset).sqrt();
+                (safe_corner * safe_corner + 2.0 * braking_decel * effective_offset).sqrt()
+                    // A banked turn has a floor, not a ceiling: too slow and the car
+                    // slides down the slope, so never plan below it.
+                    .max(future_bead.bank_min_speed() * 1.1);
 
             if allowed_here < best_target_speed {
                 best_target_speed = allowed_here;

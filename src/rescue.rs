@@ -139,7 +139,7 @@ pub fn rescue_system(
     time: Res<Time>,
     track: Res<TrackSpline>,
     mut helis: Query<(&mut Transform, &mut Visibility), With<HeliRoot>>,
-    mut cars: Query<(&mut Transform, &mut DeslotedState, &DistanceOnTrack, &SlotCar), Without<HeliRoot>>,
+    mut cars: Query<(&mut Transform, &mut DeslotedState, &mut DistanceOnTrack, &SlotCar), Without<HeliRoot>>,
 ) {
     if helis.is_empty() {
         build_heli(&mut commands, &mut meshes, &mut materials);
@@ -148,11 +148,14 @@ pub fn rescue_system(
     let dt = time.delta_secs();
     let mut heli_target: Option<Vec3> = None;
 
-    for (mut transform, mut deslot, dist, _car) in &mut cars {
+    for (mut transform, mut deslot, mut dist, _car) in &mut cars {
         if !deslot.crashed || !deslot.is_desloted {
             continue;
         }
 
+        // The helicopter puts the car back on the straight before the corner it fell
+        // off, so the next attempt starts with a run-up instead of at zero speed.
+        dist.distance = deslot.recover_distance;
         let (_, bead) = track.sample_at_distance(dist.distance);
         let lane = track.lane_world_position(&bead, deslot.lateral_offset) + bead.normal * 0.16;
         let ground = Vec3::new(deslot.crash_from.x, 0.08, deslot.crash_from.z);
