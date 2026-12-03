@@ -5,7 +5,7 @@
 
 use bevy::post_process::bloom::{Bloom, BloomPrefilter};
 use bevy::prelude::*;
-use bevy::render::view::Hdr;
+use bevy::camera::Hdr;
 use bevy::window::{PresentMode, PrimaryWindow, WindowMode};
 
 use crate::app_data_dir;
@@ -217,8 +217,8 @@ pub fn apply_shadows_system(
         return;
     }
     for mut light in &mut lights {
-        if light.shadows_enabled != settings.shadows {
-            light.shadows_enabled = settings.shadows;
+        if light.shadow_maps_enabled != settings.shadows {
+            light.shadow_maps_enabled = settings.shadows;
         }
     }
 }

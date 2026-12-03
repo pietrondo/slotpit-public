@@ -425,7 +425,7 @@ mod tests {
     #[test]
     fn catalog_counts_are_what_the_menu_shows() {
         assert_eq!(CarClass::ALL.len(), 16);
-        assert_eq!(crate::track::TrackPreset::ALL.len(), 37);
+        assert_eq!(crate::track::TrackPreset::ALL.len(), 41);
     }
 
     #[test]

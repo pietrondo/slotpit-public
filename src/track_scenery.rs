@@ -154,4 +154,73 @@ pub fn spawn_trackside_scenery(
         at += arch_step;
         index += 1;
     }
+
+    // Synthwave palms: dark trunks with glowing fronds, alternating sides.
+    let palm_trunk = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.20, 0.10, 0.30),
+        metallic: 0.3,
+        perceptual_roughness: 0.7,
+        ..default()
+    });
+    let palm_frond = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.10, 0.85, 0.55),
+        emissive: LinearRgba::new(0.2, 3.2, 1.8, 1.0),
+        ..default()
+    });
+    let trunk_mesh = meshes.add(Cylinder::new(0.10, 1.9));
+    let frond_mesh = meshes.add(Cuboid::new(0.09, 0.05, 0.95));
+    let mut palm_at = 18.0_f32;
+    let mut palm_side = 1.0_f32;
+    while palm_at < track.total_length {
+        let (_, bead) = track.sample_at_distance(palm_at);
+        let right = Vec2::new(-bead.tangent.z, bead.tangent.x).normalize_or_zero();
+        let base = bead.position + Vec3::new(right.x, 0.0, right.y) * (5.4 * palm_side);
+        commands.spawn((
+            Mesh3d(trunk_mesh.clone()),
+            MeshMaterial3d(palm_trunk.clone()),
+            Transform::from_translation(base + Vec3::Y * 0.95),
+            TrackEntity,
+            DespawnOnExit(GameState::Racing),
+        ));
+        for k in 0..5 {
+            let angle = k as f32 * std::f32::consts::TAU / 5.0;
+            commands.spawn((
+                Mesh3d(frond_mesh.clone()),
+                MeshMaterial3d(palm_frond.clone()),
+                Transform::from_translation(base + Vec3::Y * 1.95)
+                    .with_rotation(Quat::from_rotation_y(angle) * Quat::from_rotation_x(0.45)),
+                TrackEntity,
+                DespawnOnExit(GameState::Racing),
+            ));
+        }
+        palm_at += 70.0;
+        palm_side = -palm_side;
+    }
+
+    // Floating holo crystals above the racing line: landmarks at every corner.
+    let crystal_mat = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.85, 0.25, 1.0),
+        emissive: LinearRgba::new(3.6, 0.8, 5.2, 1.0),
+        metallic: 0.4,
+        ..default()
+    });
+    let crystal_mesh = meshes.add(Cuboid::new(0.46, 0.46, 0.46));
+    let mut crystal_at = 34.0_f32;
+    let mut crystal_high = false;
+    while crystal_at < track.total_length {
+        let (_, bead) = track.sample_at_distance(crystal_at);
+        let height = if crystal_high { 5.8 } else { 4.4 };
+        commands.spawn((
+            Mesh3d(crystal_mesh.clone()),
+            MeshMaterial3d(crystal_mat.clone()),
+            Transform::from_translation(bead.position + Vec3::Y * height).with_rotation(
+                Quat::from_rotation_y(std::f32::consts::FRAC_PI_4)
+                    * Quat::from_rotation_z(std::f32::consts::FRAC_PI_4),
+            ),
+            TrackEntity,
+            DespawnOnExit(GameState::Racing),
+        ));
+        crystal_at += 58.0;
+        crystal_high = !crystal_high;
+    }
 }

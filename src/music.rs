@@ -8,6 +8,7 @@ const SR: f32 = 48_000.0;
 #[path = "music_mood.rs"]
 mod music_mood;
 use music_mood::MOODS;
+use music_mood::{FIGURES, PROGRESSIONS};
 pub use music_mood::Mood;
 #[cfg(feature = "devtools")]
 #[path = "music_export.rs"]
@@ -189,8 +190,6 @@ fn render(
 }
 
 
-/// `--music-out=<file>` lives in `music_export.rs` (devtools) to keep this file small.
-
 /// Builds a complete WAV file (16-bit stereo) with a fresh arrangement each run.
 pub fn generate_synthwave(seconds: f32) -> Vec<u8> {
     generate_synthwave_seeded(seconds, clock_seed())
@@ -214,16 +213,18 @@ pub fn generate_synthwave_with_mood(seconds: f32, seed: u64, mood: Mood) -> Vec<
     let mut buf = vec![0.0_f32; samples * 2];
 
     let p = &MOODS[mood as usize];
-    let beat = 60.0 / p.bpm;
+    // The seed changes more than note levels: tempo, progression, hook and section order.
+    let bpm = p.bpm + ((seed % 9) as f32 - 4.0);
+    let beat = 60.0 / bpm;
     let step = beat / 4.0;
     let bar = beat * 4.0;
     let bars = (seconds / bar).ceil() as usize;
     // One chord every TWO bars: an 8-bar cycle whose length follows the tempo.
     let roots = p.roots;
-    let chords = p.chords;
+    let chords = PROGRESSIONS[(seed % PROGRESSIONS.len() as u64) as usize];
     let scale = p.scale;
     // The ostinato: one fixed figure, twice per bar. That repetition is the hook.
-    let figure = [0_usize, 1, 2, 3, 2, 1, 2, 3];
+    let figure = FIGURES[((seed / 3) % FIGURES.len() as u64) as usize];
 
     // Six sections of 16 bars: intro, verse, build, chorus, breakdown, chorus.
     // Every section has its own bars instead of bleeding into the next one.
@@ -240,7 +241,7 @@ pub fn generate_synthwave_with_mood(seconds: f32, seed: u64, mood: Mood) -> Vec<
     for b in 0..bars {
         let t0 = b as f32 * bar;
         let chord_index = (b / 2) % 4;
-        let sec = (b / SEC) % 6;
+        let sec = (b / SEC + (seed % 3) as usize) % 6;
         let root = roots[chord_index];
         let tones = chords[chord_index];
         let reg = register[sec];

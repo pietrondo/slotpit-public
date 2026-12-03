@@ -3,7 +3,7 @@
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::pbr::{DistanceFog, FogFalloff};
 use bevy::prelude::*;
-use bevy::render::view::Hdr;
+use bevy::camera::Hdr;
 
 use crate::{video, MainCamera};
 
@@ -28,7 +28,7 @@ pub(crate) fn setup_scene(
         DirectionalLight {
             color: Color::srgb(1.0, 0.55, 0.85),
             illuminance: 15_000.0,
-            shadows_enabled: video.shadows,
+            shadow_maps_enabled: video.shadows,
             ..default()
         },
         Transform::from_xyz(20.0, 34.0, 22.0).looking_at(Vec3::ZERO, Vec3::Y),
@@ -40,7 +40,7 @@ pub(crate) fn setup_scene(
         DirectionalLight {
             color: Color::srgb(0.35, 0.85, 1.0),
             illuminance: 7_000.0,
-            shadows_enabled: false,
+            shadow_maps_enabled: false,
             ..default()
         },
         Transform::from_xyz(-24.0, 22.0, -18.0).looking_at(Vec3::ZERO, Vec3::Y),
@@ -52,7 +52,7 @@ pub(crate) fn setup_scene(
         DirectionalLight {
             color: Color::srgb(1.0, 0.97, 0.94),
             illuminance: 5_000.0,
-            shadows_enabled: false,
+            shadow_maps_enabled: false,
             ..default()
         },
         Transform::from_xyz(0.0, 40.0, 8.0).looking_at(Vec3::ZERO, Vec3::Y),
@@ -70,7 +70,7 @@ pub(crate) fn setup_scene(
                 color,
                 intensity,
                 range: 120.0,
-                shadows_enabled: false,
+                shadow_maps_enabled: false,
                 ..default()
             },
             Transform::from_translation(pos),

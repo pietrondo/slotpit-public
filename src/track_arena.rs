@@ -91,7 +91,7 @@ pub(crate) fn spawn_arena(
                     color: Color::srgb(0.25, 0.9, 1.0),
                     intensity: 90_000.0,
                     range: 55.0,
-                    shadows_enabled: false,
+                    shadow_maps_enabled: false,
                     ..default()
                 },
                 Transform::from_xyz(angle.cos() * (ring - 6.0), 4.0, angle.sin() * (ring - 6.0)),

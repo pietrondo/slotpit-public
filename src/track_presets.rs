@@ -41,6 +41,10 @@ pub enum TrackPreset {
     GrandTour,
     SerpentineRun,
     NeonSerpentine,
+    GravelRush,
+    WetHarbor,
+    AlpineClimb,
+    GlacierSprint,
 }
 
 #[path = "track_curves.rs"]
@@ -55,9 +59,12 @@ mod track_curves_extra;
 #[path = "track_curves_serpentine.rs"]
 mod track_curves_serpentine;
 
+#[path = "track_curves_ground.rs"]
+mod track_curves_ground;
+
 impl TrackPreset {
     /// Every circuit, ordered by difficulty (easy first): the menus show this order.
-    pub const ALL: [TrackPreset; 37] = [
+    pub const ALL: [TrackPreset; 41] = [
         TrackPreset::HighSpeedOval,
         TrackPreset::DesertLoop,
         TrackPreset::ChromeSpeedway,
@@ -82,6 +89,8 @@ impl TrackPreset {
         TrackPreset::CoastlineUltra,
         TrackPreset::NeonSerpentine,
         TrackPreset::GrandTour,
+        TrackPreset::GravelRush,
+        TrackPreset::WetHarbor,
         TrackPreset::TechnicalGrandPrix,
         TrackPreset::NightCitySprint,
         TrackPreset::CorkscrewRidge,
@@ -95,6 +104,8 @@ impl TrackPreset {
         TrackPreset::HyperloopMile,
         TrackPreset::DuneRidge,
         TrackPreset::SerpentineRun,
+        TrackPreset::AlpineClimb,
+        TrackPreset::GlacierSprint,
     ];
 
     /// Tracks used by the 6-round GP championship (the career set).
@@ -133,6 +144,8 @@ impl TrackPreset {
             | TrackPreset::HarborSprint
             | TrackPreset::CoastlineUltra
             | TrackPreset::NeonSerpentine
+            | TrackPreset::GravelRush
+            | TrackPreset::WetHarbor
             | TrackPreset::GrandTour => 2,
             _ => 3,
         }
@@ -177,6 +190,25 @@ impl TrackPreset {
             TrackPreset::GrandTour => "Grand Tour (Longest)",
             TrackPreset::SerpentineRun => "Serpentine Run (Snake)",
             TrackPreset::NeonSerpentine => "Neon Serpentine (Waves)",
+            TrackPreset::GravelRush => "Gravel Rush (Dirt)",
+            TrackPreset::WetHarbor => "Wet Harbor (Damp)",
+            TrackPreset::AlpineClimb => "Alpine Climb (Uphill)",
+            TrackPreset::GlacierSprint => "Glacier Sprint (Ice)",
+        }
+    }
+
+    /// Ground under the cars: only a few circuits leave the tarmac.
+    pub fn surface(self) -> crate::surface::TrackSurface {
+        use crate::surface::TrackSurface;
+        match self {
+            TrackPreset::DesertLoop
+            | TrackPreset::DuneRidge
+            | TrackPreset::GravelRush => TrackSurface::Gravel,
+            TrackPreset::NeonHarborStreet | TrackPreset::HarborSprint | TrackPreset::WetHarbor => {
+                TrackSurface::Damp
+            }
+            TrackPreset::GlacierSprint => TrackSurface::Ice,
+            _ => TrackSurface::Tarmac,
         }
     }
 }

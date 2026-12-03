@@ -12,7 +12,8 @@ fn generated_wav_is_bounded_and_written_for_analysis() {
     std::fs::write(&path, &bytes).unwrap();
     // Peak must leave headroom in 16-bit PCM.
     let peak = bytes[44..]
-        .chunks_exact(2)
+        .windows(2)
+        .step_by(2)
         .map(|c| i16::from_le_bytes([c[0], c[1]]).unsigned_abs())
         .max()
         .unwrap();

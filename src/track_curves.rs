@@ -553,6 +553,10 @@ impl TrackPreset {
             TrackPreset::SerpentineRun | TrackPreset::NeonSerpentine => {
                 super::track_curves_serpentine::control_points(self)
             }
+            TrackPreset::GravelRush
+            | TrackPreset::WetHarbor
+            | TrackPreset::AlpineClimb
+            | TrackPreset::GlacierSprint => super::track_curves_ground::control_points(self),
         }
     }
 }

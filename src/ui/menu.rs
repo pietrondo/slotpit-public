@@ -261,11 +261,12 @@ pub fn setup_menu_ui_system(
     }
     let logo = logo_tex.as_ref();
     let hero = hero_tex.as_ref();
+    let mut root = crate::ui::root_ui(ctx);
 
     if *page == MenuPage::Title {
         let has_save = campaign.current_stage > 0 || campaign.unlocked_stage > 0;
         let mut action = None;
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(&mut root, |ui| {
             action = title_screen(ui, lang, logo, hero, has_save, &config);
         });
         match action {
@@ -296,7 +297,7 @@ pub fn setup_menu_ui_system(
         // One mutable reference to the config, then disjoint fields off it: taking
         // `&mut config.field` several times in one call borrows the resource twice.
         let cfg = &mut *config;
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(&mut root, |ui| {
             action = options_screen(
                 ui,
                 lang,
@@ -324,12 +325,12 @@ pub fn setup_menu_ui_system(
         MenuPage::Mode | MenuPage::Car | MenuPage::Track | MenuPage::Setup
     ) {
         let mut action = FlowAction::None;
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(&mut root, |ui| {
             action = flow_screen(ui, lang, *page, &mut config, &mut map_cache, &mut track_map);
         });
         // One decision per screen, so the keyboard can move it: Enter advances, Esc goes
         // back. Skip while a text field has focus, or typing the driver name starts a race.
-        if matches!(action, FlowAction::None) && !ctx.wants_keyboard_input() {
+        if matches!(action, FlowAction::None) && !ctx.egui_wants_keyboard_input() {
             if ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
                 action = if *page == MenuPage::Setup {
                     FlowAction::Start

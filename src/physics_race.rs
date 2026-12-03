@@ -133,10 +133,17 @@ pub fn car_collision_system(
                 car_b.lane_offset
             };
             let lat_diff = (lat_a - lat_b).abs();
+            // A car sideways covers the lane next to it: widen both collision windows.
+            let spin = car_a
+                .slip_angle_deg
+                .to_radians()
+                .sin()
+                .abs()
+                .max(car_b.slip_angle_deg.to_radians().sin().abs());
 
             // Case C: active car clips a desloted car skidding across the track.
             if deslot_a.is_desloted != deslot_b.is_desloted {
-                if signed_ds.abs() < 1.25 && lat_diff < 0.62 {
+                if signed_ds.abs() < 1.25 + 0.22 * spin && lat_diff < 0.62 + 0.25 * spin {
                     let (active_car, active_phys, active_dist, wreck_car, wreck_deslot) =
                         if deslot_a.is_desloted {
                             (&mut car_b, &mut phys_b, &dist_b, &car_a, &mut deslot_a)
@@ -166,7 +173,7 @@ pub fn car_collision_system(
             }
 
             // Case A: Same-lane rear-end bump (order trailer -> leader by signed_ds).
-            if signed_ds.abs() < 1.38 && lat_diff < 0.40 {
+            if signed_ds.abs() < 1.38 + 0.22 * spin && lat_diff < 0.40 + 0.30 * spin {
                 let (trailer_car, trailer_phys, trailer_dist, leader_car, leader_phys, leader_dist) =
                     if signed_ds >= 0.0 {
                         (&mut car_a, &mut phys_a, &mut dist_a, &mut car_b, &mut phys_b, &mut dist_b)

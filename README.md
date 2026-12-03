@@ -1,6 +1,6 @@
 # SlotPit
 
-3D 1:32 digital slot-car racing in Rust, built with [Bevy](https://bevy.org) 0.18 and egui.
+3D 1:32 digital slot-car racing in Rust, built with [Bevy](https://bevy.org) 0.20 and egui.
 Thirty-five procedural spline tracks (six used by the career and GP), sixteen car classes
 (including one you assemble from body blocks), three AI opponents, a 6-stage career,
 a 6-round GP championship and a single-race mode. Several tracks are stunt layouts: vertical
@@ -8,7 +8,7 @@ loops, canyon ramps and crests.
 
 ## Requirements
 
-- Rust stable (edition 2024, so Rust 1.85 or newer)
+- Rust stable (Bevy 0.20 needs Rust 1.97 or newer)
 - Windows 10/11 with a Vulkan or DX12 GPU (64-bit)
 - On Linux, the usual Bevy system packages (`libasound2-dev`, `libudev-dev`, X11/Wayland libs)
 
@@ -49,6 +49,16 @@ or the `ITCH_TARGET` / `ITCH_CHANNEL` environment variables. `-SkipBuild` upload
 
 The `Release` GitHub Actions workflow does the same on a `v*` tag using the `BUTLER_API_KEY` secret;
 without the secret it still builds the exe and skips the upload.
+
+### Flatpak (Linux)
+
+```powershell
+.\tools\build-linux.ps1      # dist\slotpit-v<version>-linux-x86_64.tar.gz
+.\tools\build-flatpak.ps1    # dist\slotpit-v<version>-x86_64.flatpak
+```
+
+The bundle is built in Docker from `packaging/flatpak/` (manifest template, desktop entry, AppStream
+metainfo). Install it with `flatpak install --user dist\slotpit-v<version>-x86_64.flatpak`.
 
 ## Android
 

@@ -23,7 +23,6 @@ impl Mood {
 pub(super) struct MoodParams {
     pub bpm: f32,
     pub roots: [i32; 4],
-    pub chords: [[i32; 4]; 4],
     pub scale: [i32; 7],
     pub register: [i32; 6],
     pub arp_gain: [f32; 6],
@@ -39,7 +38,6 @@ pub(super) struct MoodParams {
 const NIGHT: MoodParams = MoodParams {
     bpm: 96.0,
     roots: [45, 41, 48, 43],
-    chords: [[0, 3, 7, 12], [-4, 0, 5, 8], [3, 7, 12, 15], [-2, 2, 7, 10]],
     scale: [0, 2, 3, 5, 7, 8, 10],
     register: [0, 0, 12, 12, 0, -12],
     arp_gain: [0.65, 1.0, 1.0, 1.0, 0.7, 1.0],
@@ -55,7 +53,6 @@ const NIGHT: MoodParams = MoodParams {
 const OUTRUN: MoodParams = MoodParams {
     bpm: 112.0,
     roots: [40, 36, 43, 38],
-    chords: [[0, 3, 7, 12], [-4, 0, 5, 8], [3, 7, 12, 15], [-2, 2, 7, 10]],
     scale: [0, 2, 3, 5, 7, 8, 10],
     register: [0, 12, 12, 12, 12, 0],
     arp_gain: [0.9, 1.0, 1.0, 1.0, 0.85, 1.0],
@@ -71,7 +68,6 @@ const OUTRUN: MoodParams = MoodParams {
 const CHILL: MoodParams = MoodParams {
     bpm: 84.0,
     roots: [38, 34, 41, 36],
-    chords: [[0, 3, 7, 12], [-4, 0, 5, 8], [3, 7, 12, 15], [-2, 2, 7, 10]],
     scale: [0, 2, 3, 5, 7, 8, 10],
     register: [0, 0, 0, 12, 0, -12],
     arp_gain: [0.5, 0.8, 0.9, 1.0, 0.6, 0.9],
@@ -84,3 +80,17 @@ const CHILL: MoodParams = MoodParams {
 };
 
 pub(super) const MOODS: [MoodParams; 3] = [NIGHT, OUTRUN, CHILL];
+
+/// Alternate chord shapes over the same root; the seed picks one per render.
+pub(super) const PROGRESSIONS: [[[i32; 4]; 4]; 3] = [
+    [[0, 3, 7, 12], [-4, 0, 5, 8], [3, 7, 12, 15], [-2, 2, 7, 10]],
+    [[0, 3, 7, 12], [5, 8, 12, 15], [-4, 0, 3, 7], [3, 7, 10, 14]],
+    [[0, 4, 7, 12], [-3, 0, 4, 9], [5, 9, 12, 16], [-5, 0, 7, 10]],
+];
+
+/// Three ostinato figures: the hook changes shape between launches.
+pub(super) const FIGURES: [[usize; 8]; 3] = [
+    [0, 1, 2, 3, 2, 1, 2, 3],
+    [0, 2, 1, 3, 2, 3, 1, 2],
+    [3, 2, 1, 0, 1, 2, 3, 2],
+];

@@ -1,7 +1,8 @@
 [package]
 name = "slotpit"
-version = "0.25.0"
+version = "0.26.0"
 edition = "2024"
+rust-version = "1.97"
 
 [lib]
 # The cdylib is what `cargo apk` packages for Android; the rlib lets src/main.rs
@@ -19,7 +20,7 @@ fast = ["bevy/dynamic_linking"]
 # Bevy's default platform enables `android-game-activity`, which cargo-apk's
 # NativeActivity cannot use. This list is Bevy's `2d + 3d + ui` default set with
 # `android-native-activity` swapped in, so desktop behaviour is unchanged.
-bevy = { version = "0.18.1", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "wav",
     "default_app",
     "std",
@@ -32,7 +33,6 @@ bevy = { version = "0.18.1", default-features = false, features = [
     "sysinfo_plugin",
     "bevy_gilrs",
     "android-native-activity",
-    "android_shared_stdcxx",
     "2d_bevy_render",
     "3d_bevy_render",
     "ui_api",
@@ -41,7 +41,7 @@ bevy = { version = "0.18.1", default-features = false, features = [
     "audio",
     "picking",
 ] }
-bevy_egui = { version = "0.39.0", default-features = false, features = ["default_fonts", "render"] }
+bevy_egui = { version = "0.43.1", default-features = false, features = ["default_fonts", "render"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 
 [package.metadata.android]
@@ -52,7 +52,7 @@ build_targets = ["aarch64-linux-android"]
 assets = "assets"
 
 [package.metadata.android.sdk]
-target_sdk_version = 34
+target_sdk_version = 36
 min_sdk_version = 24
 
 [package.metadata.android.application]

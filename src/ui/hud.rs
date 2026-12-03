@@ -39,13 +39,14 @@ pub fn hud_ui_system(
 
     draw_deslot_vignette(ctx, p_phys);
 
-    egui::TopBottomPanel::top("race_top_bar")
+    let mut root = crate::ui::root_ui(ctx);
+    egui::Panel::top("race_top_bar")
         .frame(
             egui::Frame::new()
                 .fill(egui::Color32::from_rgba_unmultiplied(12, 16, 26, 225))
                 .inner_margin(egui::Margin::symmetric(14, 8)),
         )
-        .show(ctx, |ui| {
+        .show(&mut root, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
                     egui::RichText::new(format!("POS {}/4", p_dist.race_position))

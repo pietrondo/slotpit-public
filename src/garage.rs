@@ -4,6 +4,7 @@
 use bevy::prelude::*;
 use bevy_egui::{egui, EguiContexts};
 
+use crate::assembly::{natural_body, Assembly};
 use crate::car::{livery_materials, BodyKit, CarClass, MotorPreset, RimStyle, TireCompound};
 use crate::car::{aero_setup, build_car_visuals};
 use crate::shots::ShotMode;
@@ -14,6 +15,7 @@ use crate::{GameState, RaceConfig};
 #[derive(Component)]
 pub struct GarageCar {
     class: CarClass,
+    body: BodyKit,
     rim_style: RimStyle,
     body_mat: Handle<StandardMaterial>,
     accent_mat: Handle<StandardMaterial>,
@@ -81,6 +83,7 @@ fn spawn_garage_car(
     config: &RaceConfig,
 ) {
     let class = config.player_car_class;
+    let shell = config.custom_body.as_class();
     let (body_mat, accent_mat, rim_mat) = livery_materials(materials, config.livery);
     let (flap_rot, front_flap) = aero_setup(config);
     let (body_vis, accent_vis, rim_vis) = (body_mat.clone(), accent_mat.clone(), rim_mat.clone());
@@ -91,6 +94,7 @@ fn spawn_garage_car(
             Visibility::default(),
             GarageCar {
                 class,
+                body: config.custom_body,
                 rim_style: config.rim_style,
                 body_mat,
                 accent_mat,
@@ -103,7 +107,7 @@ fn spawn_garage_car(
                 parent,
                 meshes,
                 materials,
-                class,
+                shell,
                 &body_vis,
                 &accent_vis,
                 &rim_vis,
@@ -144,19 +148,22 @@ pub fn garage_sync_system(
         return;
     };
     // A new rim is new geometry, not a new colour: rebuild the mesh.
-    if car.class != config.player_car_class || car.rim_style != config.rim_style {
+    if car.class != config.player_car_class
+        || car.body != config.custom_body
+        || car.rim_style != config.rim_style
+    {
         commands.entity(entity).despawn();
         spawn_garage_car(&mut commands, &mut meshes, &mut materials, &config);
         return;
     }
-    if let Some(mat) = materials.get_mut(&car.body_mat) {
+    if let Some(mut mat) = materials.get_mut(&car.body_mat) {
         mat.base_color = config.livery.body_color();
     }
-    if let Some(mat) = materials.get_mut(&car.accent_mat) {
+    if let Some(mut mat) = materials.get_mut(&car.accent_mat) {
         mat.base_color = config.livery.accent_color();
         mat.emissive = LinearRgba::from(config.livery.accent_color()) * 1.25;
     }
-    if let Some(mat) = materials.get_mut(&car.rim_mat) {
+    if let Some(mut mat) = materials.get_mut(&car.rim_mat) {
         mat.base_color = config.livery.rim_color();
     }
 }
@@ -181,10 +188,11 @@ pub fn garage_ui_system(
         .iter()
         .any(|g| g.just_pressed(GamepadButton::East) || g.just_pressed(GamepadButton::Select));
 
-    egui::SidePanel::right("garage_panel")
+    let mut root = crate::ui::root_ui(ctx);
+    egui::Panel::right("garage_panel")
         .resizable(false)
-        .default_width(340.0)
-        .show(ctx, |ui| {
+        .default_size(340.0)
+        .show(&mut root, |ui| {
             // The controls are taller than a laptop screen; without this the bottom
             // half (rims, volumes, back button) was simply unreachable.
             egui::ScrollArea::vertical()
@@ -216,6 +224,8 @@ pub fn garage_ui_system(
                 });
             if class != config.player_car_class {
                 config.player_car_class = class;
+                // A new class starts with the shell that belongs to it.
+                config.custom_body = natural_body(class);
             }
             ui.label(
                 egui::RichText::new(class.summary(lang))
@@ -233,24 +243,22 @@ pub fn garage_ui_system(
                     .color(egui::Color32::from_rgb(90, 210, 255)),
             );
 
-            if config.player_car_class == CarClass::Custom {
-                ui.label(
-                    egui::RichText::new(lang.pick("BLOCCHI CORPO", "BODY BLOCKS"))
-                        .size(11.0)
-                        .color(egui::Color32::from_rgb(150, 168, 190)),
-                );
-                ui.horizontal(|ui| {
-                    for kit in BodyKit::ALL {
-                        if ui
-                            .selectable_label(config.custom_body == kit, kit.label(lang))
-                            .on_hover_text(kit.hint(lang))
-                            .clicked()
-                        {
-                            config.custom_body = kit;
-                        }
+            ui.label(
+                egui::RichText::new(lang.pick("BLOCCHI CORPO", "BODY BLOCKS"))
+                    .size(11.0)
+                    .color(egui::Color32::from_rgb(150, 168, 190)),
+            );
+            ui.horizontal(|ui| {
+                for kit in BodyKit::ALL {
+                    if ui
+                        .selectable_label(config.custom_body == kit, kit.label(lang))
+                        .on_hover_text(kit.hint(lang))
+                        .clicked()
+                    {
+                        config.custom_body = kit;
                     }
-                });
-            }
+                }
+            });
 
             let mut motor = config.motor;
             egui::ComboBox::from_label(lang.pick("Motore", "Motor"))
@@ -290,17 +298,14 @@ pub fn garage_ui_system(
             )
             .on_hover_text(lang.pick("Peso extra: più stabile, più lenta.", "Extra weight: more stable, slower."));
 
-            let mut spec = config.player_car_class.physics_preset();
-            config.player_tire_compound.apply_to(&mut spec);
-            config.motor.apply_to(&mut spec);
-            spec.mass += config.ballast_g / 1000.0;
+            let assembly = Assembly::from_config(&config);
             ui.label(
                 egui::RichText::new(format!(
                     "{}: {:.0} g  |  {}: {:.2} N",
                     lang.pick("Peso", "Mass"),
-                    spec.mass * 1000.0,
+                    assembly.mass_g(config.player_car_class),
                     lang.pick("Spinta", "Drive"),
-                    spec.max_motor_force
+                    assembly.drive_n(config.player_car_class)
                 ))
                 .size(11.0)
                 .color(egui::Color32::from_rgb(150, 200, 230)),

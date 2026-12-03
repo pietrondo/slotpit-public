@@ -191,10 +191,10 @@ pub fn animate_scenery_system(
     // One shared material per prop family: a single write pulses them all together,
     // which reads as a system rather than as thousands of independent lights.
     let pulse = 0.5 + 0.5 * (t * 1.7).sin();
-    if let Some(mat) = materials.get_mut(&a.neon) {
+    if let Some(mut mat) = materials.get_mut(&a.neon) {
         mat.emissive = LinearRgba::from(Color::srgb(1.0, 0.35, 0.85)) * (5.0 + 7.0 * pulse);
     }
-    if let Some(mat) = materials.get_mut(&a.pylon_mat) {
+    if let Some(mut mat) = materials.get_mut(&a.pylon_mat) {
         let swing = 0.5 + 0.5 * (t * 2.3 + 1.1).sin();
         mat.emissive = LinearRgba::from(Color::srgb(0.35, 0.85, 1.0)) * (1.5 + 5.0 * swing);
     }

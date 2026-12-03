@@ -138,6 +138,9 @@ pub fn spawn_cars_system(
             physics.magnet_downforce *= 0.75 + 0.5 * magnet;
             physics.rolling_resistance += 0.02 * magnet;
         }
+        // Ground under the car: gravel, damp and ice change every car, not just the player.
+        physics.grip_coeff *= track.surface.grip();
+        physics.rolling_resistance += track.surface.rolling_drag();
         let flap_rot = Quat::from_rotation_x((spec.wing_flap - 0.5) * 0.7);
         let mut dist = DistanceOnTrack::new(start_d);
         dist.total_distance = -(spec.start_offset + 1.5);
@@ -176,16 +179,21 @@ pub fn spawn_cars_system(
                     color: spec.livery.accent_color(),
                     intensity: 12_000.0,
                     range: 10.0,
-                    shadows_enabled: false,
+                    shadow_maps_enabled: false,
                     ..default()
                 },
                 Transform::from_xyz(0.0, 0.5, 0.0),
             ));
+            let shell = if spec.is_player {
+                config.custom_body.as_class()
+            } else {
+                spec.car_class
+            };
             build_car_visuals(
                 parent,
                 &mut meshes,
                 &mut materials,
-                spec.car_class,
+                shell,
                 &body_mat,
                 &accent_mat,
                 &rim_mat,

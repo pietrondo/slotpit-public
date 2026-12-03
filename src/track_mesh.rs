@@ -98,8 +98,8 @@ where
         uvs.push([1.0, v_coord]);
     }
 
-    for i in 0..count {
-        if !include_seg(i, &track.beads[i]) {
+    for (i, bead) in track.beads.iter().enumerate().take(count) {
+        if !include_seg(i, bead) {
             continue;
         }
         let next = (i + 1) % count;
@@ -176,15 +176,15 @@ pub(super) fn build_x_crossover_rails_mesh(track: &TrackSpline, half_width: f32,
         indices.extend_from_slice(&[base, base + 1, base + 2, base + 1, base + 3, base + 2]);
     };
 
-    for i in 0..count {
-        if !track.beads[i].can_switch_lane || i % 6 != 0 {
+    for (i, bead) in track.beads.iter().enumerate().take(count) {
+        if !bead.can_switch_lane || i % 6 != 0 {
             continue;
         }
         let next = (i + 4) % count;
         if !track.beads[next].can_switch_lane {
             continue;
         }
-        let a = &track.beads[i];
+        let a = bead;
         let b = &track.beads[next];
         push_diag(a, b, l0, l1);
         push_diag(a, b, l1, l0);

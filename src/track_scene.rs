@@ -25,10 +25,11 @@ pub fn spawn_track_environment(
 
     // Procedural dark asphalt track deck mesh.
     let deck_mesh = build_ribbon_mesh(&track, 0.0, 1.0, 0.0, 0.09);
+    let (deck_color, deck_roughness) = track.surface.deck();
     let deck_mat = materials.add(StandardMaterial {
-        base_color: Color::srgb(0.11, 0.125, 0.16),
+        base_color: deck_color,
         metallic: 0.22,
-        perceptual_roughness: 0.62,
+        perceptual_roughness: deck_roughness,
         ..default()
     });
     commands.spawn((
@@ -297,8 +298,7 @@ pub fn spawn_track_environment(
         perceptual_roughness: 0.26,
         ..default()
     });
-    for i in (0..track.beads.len()).step_by(step) {
-        let a = &track.beads[i];
+    for (i, a) in track.beads.iter().enumerate().step_by(step) {
         let b = &track.beads[(i + step) % track.beads.len()];
         let mid = (a.position + b.position) * 0.5;
         let seg_vec = b.position - a.position;

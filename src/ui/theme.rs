@@ -33,7 +33,7 @@ pub fn install_theme_system(mut contexts: EguiContexts, mut installed: Local<boo
     }
     ctx.set_fonts(fonts);
 
-    let mut style = (*ctx.style()).clone();
+    let mut style = (*ctx.style_of(egui::Theme::Dark)).clone();
 
     style.text_styles.insert(
         egui::TextStyle::Body,
@@ -78,6 +78,6 @@ pub fn install_theme_system(mut contexts: EguiContexts, mut installed: Local<boo
     v.widgets.noninteractive.bg_stroke = egui::Stroke::NONE;
     v.widgets.noninteractive.corner_radius = egui::CornerRadius::same(7);
 
-    ctx.set_style(style);
+    ctx.set_style_of(egui::Theme::Dark, style);
     *installed = true;
 }

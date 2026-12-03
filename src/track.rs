@@ -37,6 +37,7 @@ pub struct TrackEntity;
 #[derive(Resource, Clone, Debug)]
 pub struct TrackSpline {
     pub preset: TrackPreset,
+    pub surface: crate::surface::TrackSurface,
     pub beads: Vec<Bead>,
     pub total_length: f32,
     pub lane_offsets: [f32; 2],
@@ -167,6 +168,7 @@ impl TrackSpline {
 
         Self {
             preset,
+            surface: preset.surface(),
             beads,
             total_length,
             lane_offsets: [-0.48, 0.48],

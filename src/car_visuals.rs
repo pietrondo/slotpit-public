@@ -8,8 +8,6 @@ use crate::car::{BodyKit, CarClass, WheelSpin};
 mod car_parts;
 pub use car_parts::*;
 
-
-
 /// Builds every visible part of a car: chassis, aero bodywork, lights and spinning
 /// wheels. Used both by the race spawner and by the garage turntable.
 pub fn build_car_visuals(
@@ -596,5 +594,7 @@ pub fn build_car_visuals(
             WheelSpin { base: wheel_rot, angle: 0.0, axis: Vec3::Y },
         ));
     }
+
+    crate::car_finish::attach(parent, meshes, materials, kit, body_mat, accent_mat);
 }
 

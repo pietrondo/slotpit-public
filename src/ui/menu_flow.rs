@@ -102,8 +102,8 @@ pub fn flow_screen(
 
     // Footer in its own bottom panel: it reserves its space before the content
     // panels are laid out, so it can no longer land on top of the list.
-    egui::TopBottomPanel::bottom("flow_footer")
-        .show_inside(ui, |ui| {
+    egui::Panel::bottom("flow_footer")
+        .show(ui, |ui| {
         // Footer: always the same two controls, in the same place.
         ui.add_space(12.0);
         ui.separator();
@@ -217,10 +217,10 @@ pub fn flow_screen(
 
             // The list keeps to the left so the middle column stays open: that is where
             // the live 3D showroom (showroom.rs) shows the selected car.
-            egui::SidePanel::left("car_list")
-                .exact_width((ui.available_width() * 0.34).clamp(300.0, 560.0))
+            egui::Panel::left("car_list")
+                .exact_size((ui.available_width() * 0.34).clamp(300.0, 560.0))
                 .resizable(false)
-                .show_inside(ui, |ui| {
+                .show(ui, |ui| {
                     egui::ScrollArea::vertical().show(ui, |ui| {
                         ui.columns(2, |cols| {
                             for (i, class) in CarClass::ALL.iter().enumerate() {
@@ -263,10 +263,10 @@ pub fn flow_screen(
 
             // The sheet first, as a side panel: it takes its width out of the layout
             // before the list is drawn, so it can never be pushed off the screen.
-            egui::SidePanel::right("car_preview")
-                .exact_width(340.0)
+            egui::Panel::right("car_preview")
+                .exact_size(340.0)
                 .resizable(false)
-                .show_inside(ui, |ui| {
+                .show(ui, |ui| {
                     let class = config.player_car_class;
                     ui.add_space(4.0);
                     ui.label(
@@ -344,7 +344,7 @@ pub fn flow_screen(
             // Left empty on purpose: the showroom car is rendered behind this column.
             egui::CentralPanel::default()
                 .frame(egui::Frame::new())
-                .show_inside(ui, |_ui| {});
+                .show(ui, |_ui| {});
         }
 
         MenuPage::Track => {
@@ -352,10 +352,10 @@ pub fn flow_screen(
 
             // Map on the right as a side panel, so it is laid out before the list and
             // cannot end up half outside the window.
-            egui::SidePanel::right("track_preview")
-                .exact_width(340.0)
+            egui::Panel::right("track_preview")
+                .exact_size(340.0)
                 .resizable(false)
-                .show_inside(ui, |ui| {
+                .show(ui, |ui| {
                     ui.add_space(4.0);
                     ui.label(
                         egui::RichText::new(config.track_preset.display_name())
@@ -402,7 +402,7 @@ pub fn flow_screen(
                     }
                 });
 
-            egui::CentralPanel::default().show_inside(ui, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 egui::ScrollArea::vertical()
                     .max_height(430.0)
                     .show(ui, |ui| {
