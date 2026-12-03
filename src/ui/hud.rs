@@ -126,6 +126,41 @@ pub fn hud_ui_system(
                     .color(egui::Color32::from_rgb(245, 120, 100)),
                 );
 
+                // A crossover gate only answers when it is close: say so.
+                if track.next_gate_ahead(p_dist.distance, 16.0).is_some() {
+                    ui.separator();
+                    ui.label(
+                        egui::RichText::new(lang.pick("CAMBIO CORSIA", "LANE CHANGE"))
+                            .strong()
+                            .color(egui::Color32::from_rgb(120, 255, 160)),
+                    );
+                }
+
+                // Banked turn ahead: show the speed it needs, in red when short.
+                let (_, bank_bead) = track.sample_at_distance(p_dist.distance + 18.0);
+                let bank_min = bank_bead.bank_min_speed();
+                if bank_min > 0.0 {
+                    ui.separator();
+                    let kmh = bank_min * 3.6;
+                    let short = p_phys.speed < bank_min * 0.95;
+                    let text = if short {
+                        format!(
+                            "{} {:.0} km/h",
+                            lang.pick("PARABOLICA: SERVE", "BANKED: NEED"),
+                            kmh
+                        )
+                    } else {
+                        format!("{} {:.0} km/h", lang.pick("PARABOLICA", "BANKED"), kmh)
+                    };
+                    ui.label(
+                        egui::RichText::new(text).monospace().strong().color(if short {
+                            egui::Color32::from_rgb(255, 110, 70)
+                        } else {
+                            egui::Color32::from_rgb(150, 220, 255)
+                        }),
+                    );
+                }
+
                 if config.game_mode == GameMode::CareerCampaign {
                     ui.separator();
                     ui.label(

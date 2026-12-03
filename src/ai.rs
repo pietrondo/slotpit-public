@@ -211,7 +211,11 @@ pub fn ai_lookahead_system(
             // the gap is already small: this is what prevents the high-speed rear-end taps.
             best_target_speed =
                 best_target_speed.min(follow_speed(min_same_lane_gap, ahead_speed));
-            if car.lane_switch_cooldown <= 0.0 && other_lane_clear && wants_overtake {
+            if car.lane_switch_cooldown <= 0.0
+                && other_lane_clear
+                && wants_overtake
+                && track.next_gate_ahead(dist.distance, 20.0).is_some()
+            {
                 car.pending_lane_switch = Some(1 - car.lane);
             }
         } else {

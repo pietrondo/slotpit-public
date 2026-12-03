@@ -62,6 +62,57 @@ pub struct AeroFlap {
     pub live: bool,
 }
 
+/// A wing that moves as one piece: the plate and its endplates share the flap
+/// rotation, so nothing is left hanging in the air when the angle changes.
+#[allow(clippy::too_many_arguments)]
+pub fn wing_assembly(
+    parent: &mut ChildSpawnerCommands,
+    meshes: &mut Assets<Mesh>,
+    mat: &Handle<StandardMaterial>,
+    span: f32,
+    chord: f32,
+    thickness: f32,
+    position: Vec3,
+    base: Quat,
+    spawn_rot: Quat,
+    class: CarClass,
+    front: bool,
+    live: bool,
+    endplates: bool,
+) {
+    parent
+        .spawn((
+            Transform::from_translation(position).with_rotation(spawn_rot),
+            Visibility::default(),
+            AeroFlap {
+                class,
+                front,
+                base,
+                live,
+            },
+        ))
+        .with_children(|w| {
+            w.spawn((
+                Mesh3d(meshes.add(Cuboid::new(span, thickness, chord))),
+                MeshMaterial3d(mat.clone()),
+                Transform::IDENTITY,
+            ));
+            if endplates {
+                for side in [-1.0_f32, 1.0] {
+                    w.spawn((
+                        Mesh3d(meshes.add(Cuboid::new(
+                            thickness.max(0.014),
+                            thickness * 4.5,
+                            chord * 1.3,
+                        ))),
+                        MeshMaterial3d(mat.clone()),
+                        Transform::from_xyz(side * (span * 0.5 - thickness * 0.5), thickness, 0.0),
+                    ));
+                }
+            }
+        });
+}
+
 /// Spawns a movable wing element. `base` is the fixed mounting rotation and
 /// `spawn_rot` already includes the flap angle for race cars.
 #[allow(clippy::too_many_arguments)]
@@ -113,13 +164,11 @@ pub fn signature_parts(
 ) {
     match class {
         CarClass::SuperGt => {
-            box_part(parent, meshes, carbon_mat, Vec3::new(0.98, 0.05, 0.32), Transform::from_xyz(0.0, 0.36, 0.62));
-            for side in [-1.0_f32, 1.0_f32] {
-                box_part(parent, meshes, carbon_mat, Vec3::new(0.03, 0.34, 0.10), Transform::from_xyz(side * 0.41, 0.20, 0.60));
-            }
+            // The base GT3 shell already carries the wing: two stacked wings read
+            // as parts flying above the car.
         }
         CarClass::Lmp2 => {
-            box_part(parent, meshes, carbon_mat, Vec3::new(0.025, 0.16, 0.80), Transform::from_xyz(0.0, 0.24, 0.24));
+            box_part(parent, meshes, carbon_mat, Vec3::new(0.025, 0.18, 0.80), Transform::from_xyz(0.0, 0.19, 0.24));
         }
         CarClass::Rally4Wd => {
             for side in [-1.0_f32, 1.0_f32] {

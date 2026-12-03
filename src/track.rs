@@ -144,6 +144,18 @@ impl TrackSpline {
         let mut cumulative_dist = 0.0_f32;
         let mut transported_up = Vec3::Y;
 
+        // Digital crossover gates: a handful per lap, only on a straight run.
+        // Lanes that can swap anywhere make the car change side with no warning,
+        // which reads as the inside lane suddenly becoming the outside one.
+        let approx_len: f32 = raw_points
+            .windows(2)
+            .map(|w| w[0].distance(w[1]))
+            .sum::<f32>()
+            + raw_points[0].distance(raw_points[total_samples - 1]);
+        let gate_spacing = (approx_len / 7.0).clamp(28.0, 70.0);
+        let mut next_gate_at = 22.0_f32;
+        let mut gate_beads_left = 0_u32;
+
         for i in 0..total_samples {
             let pos = raw_points[i];
             if i > 0 {
@@ -176,8 +188,21 @@ impl TrackSpline {
             let normal = (Quat::from_axis_angle(tangent, bank_angle) * transport).normalize_or_zero();
             transported_up = transport;
 
-            // Allow lane switching on relatively straight sections before corners.
-            let can_switch_lane = curvature < 0.032;
+            // A gate is a short window of beads on a straight: pressing the lane
+            // button anywhere else does nothing, so the car never swaps side later.
+            let gate_room = (0..3).all(|k| {
+                smoothed_curvatures[(i + k) % total_samples] < 0.029
+            });
+            let can_switch_lane = if gate_beads_left > 0 {
+                gate_beads_left -= 1;
+                true
+            } else if gate_room && cumulative_dist >= next_gate_at {
+                gate_beads_left = 2;
+                next_gate_at = cumulative_dist + gate_spacing;
+                true
+            } else {
+                false
+            };
 
             beads.push(Bead {
                 position: pos,
@@ -248,6 +273,23 @@ impl TrackSpline {
                 bank,
             },
         )
+    }
+
+    /// Distance of the next crossover gate within `within` metres, if any. The
+    /// lane button only arms inside this window: outside it the press is ignored
+    /// instead of waiting to fire at an unexpected place later in the lap.
+    pub fn next_gate_ahead(&self, from: f32, within: f32) -> Option<f32> {
+        let mut prev = self.sample_at_distance(from).1.can_switch_lane;
+        let mut d = 1.0_f32;
+        while d <= within {
+            let now = self.sample_at_distance(from + d).1.can_switch_lane;
+            if now && !prev {
+                return Some(from + d);
+            }
+            prev = now;
+            d += 1.0;
+        }
+        None
     }
 
     /// Nearest straight run behind `from`, where a rescued car can build speed again
@@ -510,6 +552,54 @@ mod tests {
             worst = worst.max(1);
         }
         assert_eq!(worst, 1, "the velodrome has no banked section");
+    }
+
+    #[test]
+    fn crossover_gates_are_rare_and_on_straights() {
+        for preset in TrackPreset::ALL {
+            let track = TrackSpline::from_preset(preset);
+            let n = track.beads.len();
+            for bead in track.beads.iter().filter(|b| b.can_switch_lane) {
+                assert!(
+                    bead.curvature < 0.029,
+                    "{preset:?} puts a crossover gate inside a corner"
+                );
+            }
+            let starts = (0..n)
+                .filter(|&i| {
+                    track.beads[i].can_switch_lane
+                        && (i == 0 || !track.beads[i - 1].can_switch_lane)
+                })
+                .count();
+            assert!(
+                starts >= 4,
+                "{preset:?} has only {starts} crossover gates on a {:.0} m lap",
+                track.total_length
+            );
+            assert!(
+                track.next_gate_ahead(0.0, 120.0).is_some(),
+                "{preset:?} has no gate within 120 m of the start"
+            );
+        }
+    }
+
+    #[test]
+    fn ribbon_frame_does_not_flip_around_the_lap() {
+        for preset in TrackPreset::ALL {
+            let track = TrackSpline::from_preset(preset);
+            let n = track.beads.len();
+            for i in 0..n {
+                let a = &track.beads[i];
+                let b = &track.beads[(i + 1) % n];
+                let ba = a.tangent.cross(a.normal).normalize_or_zero();
+                let bb = b.tangent.cross(b.normal).normalize_or_zero();
+                let dot = ba.dot(bb);
+                assert!(
+                    dot > 0.6,
+                    "{preset:?} lane frame flips at bead {i} ({dot:.2}): the inside lane becomes the outside"
+                );
+            }
+        }
     }
 
     #[test]

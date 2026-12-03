@@ -205,12 +205,9 @@ pub fn build_car_visuals(
             for lx in [-0.27_f32, 0.27_f32] {
                 box_part(parent, meshes, &carbon_mat, Vec3::new(0.10, 0.018, 0.16), Transform::from_xyz(lx, 0.055, -0.44));
             }
-            flap_part(parent, meshes, &carbon_mat, Vec3::new(0.72, 0.035, 0.20), Vec3::new(0.0, 0.24, 0.60), Quat::IDENTITY, flap_rot, class, false, live_flaps);
-            for wx in [-0.21_f32, 0.21_f32] {
+            wing_assembly(parent, meshes, &carbon_mat, 0.72, 0.20, 0.035, Vec3::new(0.0, 0.24, 0.60), Quat::IDENTITY, flap_rot, class, false, live_flaps, true);
+            for wx in [-0.18_f32, 0.18_f32] {
                 box_part(parent, meshes, &carbon_mat, Vec3::new(0.035, 0.19, 0.10), Transform::from_xyz(wx, 0.145, 0.58));
-            }
-            for ex in [-0.36_f32, 0.36_f32] {
-                box_part(parent, meshes, accent_mat, Vec3::new(0.025, 0.14, 0.22), Transform::from_xyz(ex, 0.22, 0.60));
             }
             for hx in [-0.21_f32, 0.21_f32] {
                 box_part(parent, meshes, &yellow_endurance_mat, Vec3::new(0.13, 0.04, 0.04), Transform::from_xyz(hx, 0.015, -0.68));
@@ -238,9 +235,9 @@ pub fn build_car_visuals(
             for sx in [-0.24_f32, 0.24_f32] {
                 box_part(parent, meshes, &carbon_mat, Vec3::new(0.025, 0.055, 0.18), Transform::from_xyz(sx, -0.04, -0.68));
             }
-            flap_part(parent, meshes, &carbon_mat, Vec3::new(0.76, 0.03, 0.22), Vec3::new(0.0, 0.18, 0.68), Quat::IDENTITY, flap_rot, class, false, live_flaps);
+            wing_assembly(parent, meshes, &carbon_mat, 0.76, 0.22, 0.030, Vec3::new(0.0, 0.18, 0.68), Quat::IDENTITY, flap_rot, class, false, live_flaps, true);
             for ex in [-0.38_f32, 0.38_f32] {
-                box_part(parent, meshes, accent_mat, Vec3::new(0.025, 0.18, 0.28), Transform::from_xyz(ex, 0.12, 0.64));
+                box_part(parent, meshes, &carbon_mat, Vec3::new(0.03, 0.14, 0.14), Transform::from_xyz(ex, 0.11, 0.66));
             }
             for hx in [-0.27_f32, 0.27_f32] {
                 box_part(parent, meshes, &headlight_mat, Vec3::new(0.05, 0.07, 0.04), Transform::from_xyz(hx, 0.03, -0.68));
@@ -261,9 +258,9 @@ pub fn build_car_visuals(
             for dx in [-0.18_f32, 0.18_f32] {
                 box_part(parent, meshes, &carbon_mat, Vec3::new(0.11, 0.035, 0.24), Transform::from_xyz(dx, 0.12, 0.24));
             }
-            flap_part(parent, meshes, body_mat, Vec3::new(0.68, 0.03, 0.18), Vec3::new(0.0, 0.16, 0.68), Quat::IDENTITY, flap_rot, class, false, live_flaps);
-            for ex in [-0.34_f32, 0.34_f32] {
-                box_part(parent, meshes, accent_mat, Vec3::new(0.03, 0.12, 0.22), Transform::from_xyz(ex, 0.11, 0.66));
+            wing_assembly(parent, meshes, body_mat, 0.68, 0.18, 0.030, Vec3::new(0.0, 0.16, 0.68), Quat::IDENTITY, flap_rot, class, false, live_flaps, true);
+            for ex in [-0.30_f32, 0.30_f32] {
+                box_part(parent, meshes, &carbon_mat, Vec3::new(0.03, 0.14, 0.12), Transform::from_xyz(ex, 0.09, 0.66));
             }
             for hx in [-0.21_f32, 0.21_f32] {
                 box_part(parent, meshes, &headlight_mat, Vec3::new(0.14, 0.035, 0.04), Transform::from_xyz(hx, 0.0, -0.71));
@@ -312,10 +309,7 @@ pub fn build_car_visuals(
                 box_part(parent, meshes, &carbon_mat, Vec3::new(0.13, 0.13, 0.02), Transform::from_xyz(side * 0.33, -0.10, 0.56));
                 box_part(parent, meshes, accent_mat, Vec3::new(0.04, 0.02, 1.05), Transform::from_xyz(side * 0.33, 0.05, 0.0));
             }
-            flap_part(parent, meshes, &carbon_mat, Vec3::new(0.64, 0.035, 0.16), Vec3::new(0.0, 0.27, 0.56), Quat::IDENTITY, flap_rot, class, false, live_flaps);
-            for ex in [-0.32_f32, 0.32_f32] {
-                box_part(parent, meshes, accent_mat, Vec3::new(0.02, 0.10, 0.16), Transform::from_xyz(ex, 0.24, 0.56));
-            }
+            wing_assembly(parent, meshes, &carbon_mat, 0.64, 0.16, 0.035, Vec3::new(0.0, 0.27, 0.56), Quat::IDENTITY, flap_rot, class, false, live_flaps, true);
             for hx in [-0.22_f32, 0.22_f32] {
                 box_part(parent, meshes, &headlight_mat, Vec3::new(0.14, 0.06, 0.04), Transform::from_xyz(hx, 0.06, -0.64));
             }
@@ -329,10 +323,9 @@ pub fn build_car_visuals(
                 box_part(parent, meshes, body_mat, Vec3::new(0.12, 0.08, 0.35), Transform::from_xyz(side * 0.28, -0.01, 0.12));
             }
             box_part(parent, meshes, &carbon_mat, Vec3::new(0.10, 0.10, 0.12), Transform::from_xyz(0.0, 0.20, 0.10));
-            flap_part(parent, meshes, &carbon_mat, Vec3::new(0.55, 0.02, 0.14), Vec3::new(0.0, -0.04, -0.76), Quat::IDENTITY, front_rot, class, true, live_flaps);
-            flap_part(parent, meshes, &carbon_mat, Vec3::new(0.55, 0.03, 0.16), Vec3::new(0.0, 0.20, 0.64), Quat::IDENTITY, flap_rot, class, false, live_flaps);
-            for ex in [-0.27_f32, 0.27_f32] {
-                box_part(parent, meshes, accent_mat, Vec3::new(0.02, 0.12, 0.18), Transform::from_xyz(ex, 0.14, 0.64));
+            wing_assembly(parent, meshes, &carbon_mat, 0.55, 0.14, 0.020, Vec3::new(0.0, -0.04, -0.76), Quat::IDENTITY, front_rot, class, true, live_flaps, true);
+            wing_assembly(parent, meshes, &carbon_mat, 0.55, 0.16, 0.030, Vec3::new(0.0, 0.20, 0.64), Quat::IDENTITY, flap_rot, class, false, live_flaps, true);
+            for ex in [-0.22_f32, 0.22_f32] {
                 box_part(parent, meshes, &carbon_mat, Vec3::new(0.02, 0.10, 0.06), Transform::from_xyz(ex, 0.12, 0.60));
             }
             parent.spawn((
@@ -363,12 +356,9 @@ pub fn build_car_visuals(
                 sphere_part(parent, meshes, body_mat, 0.15, Transform::from_xyz(side * 0.30, -0.03, -0.28).with_scale(Vec3::new(0.5, 0.5, 2.1)));
                 sphere_part(parent, meshes, body_mat, 0.15, Transform::from_xyz(side * 0.30, -0.03, 0.42).with_scale(Vec3::new(0.5, 0.5, 1.8)));
             }
-            flap_part(parent, meshes, &carbon_mat, Vec3::new(0.90, 0.03, 0.22), Vec3::new(0.0, 0.36, 0.62), Quat::IDENTITY, flap_rot, class, false, live_flaps);
-            for wx in [-0.31_f32, 0.31_f32] {
+            wing_assembly(parent, meshes, &carbon_mat, 0.90, 0.22, 0.030, Vec3::new(0.0, 0.36, 0.62), Quat::IDENTITY, flap_rot, class, false, live_flaps, true);
+            for wx in [-0.28_f32, 0.28_f32] {
                 box_part(parent, meshes, &carbon_mat, Vec3::new(0.03, 0.30, 0.08), Transform::from_xyz(wx, 0.20, 0.60));
-            }
-            for ex in [-0.45_f32, 0.45_f32] {
-                box_part(parent, meshes, accent_mat, Vec3::new(0.025, 0.22, 0.24), Transform::from_xyz(ex, 0.31, 0.62));
             }
             for cx in [-0.28_f32, 0.28_f32] {
                 flap_part(parent, meshes, &carbon_mat, Vec3::new(0.12, 0.016, 0.18), Vec3::new(cx, 0.02, -0.62), Quat::IDENTITY, front_rot, class, true, live_flaps);
@@ -418,10 +408,7 @@ pub fn build_car_visuals(
             for lx in [-0.17_f32, -0.05, 0.05, 0.17] {
                 box_part(parent, meshes, &yellow_endurance_mat, Vec3::new(0.07, 0.05, 0.04), Transform::from_xyz(lx, 0.16, -0.60));
             }
-            flap_part(parent, meshes, &carbon_mat, Vec3::new(0.66, 0.035, 0.16), Vec3::new(0.0, 0.24, 0.56), Quat::IDENTITY, flap_rot, class, false, live_flaps);
-            for ex in [-0.33_f32, 0.33_f32] {
-                box_part(parent, meshes, accent_mat, Vec3::new(0.02, 0.10, 0.16), Transform::from_xyz(ex, 0.21, 0.56));
-            }
+            wing_assembly(parent, meshes, &carbon_mat, 0.66, 0.16, 0.035, Vec3::new(0.0, 0.24, 0.56), Quat::IDENTITY, flap_rot, class, false, live_flaps, true);
             box_part(parent, meshes, &taillight_mat, Vec3::new(0.50, 0.05, 0.04), Transform::from_xyz(0.0, 0.08, 0.63));
         }
         CarClass::TransAm => {
@@ -449,12 +436,9 @@ pub fn build_car_visuals(
                 sphere_part(parent, meshes, body_mat, 0.17, Transform::from_xyz(side * 0.31, -0.02, 0.38).with_scale(Vec3::new(0.55, 0.55, 1.35)));
             }
             box_part(parent, meshes, &carbon_mat, Vec3::new(0.66, 0.02, 0.10), Transform::from_xyz(0.0, -0.05, -0.62));
-            flap_part(parent, meshes, &carbon_mat, Vec3::new(0.86, 0.03, 0.22), Vec3::new(0.0, 0.32, 0.60), Quat::IDENTITY, flap_rot, class, false, live_flaps);
-            for wx in [-0.30_f32, 0.30_f32] {
+            wing_assembly(parent, meshes, &carbon_mat, 0.86, 0.22, 0.030, Vec3::new(0.0, 0.32, 0.60), Quat::IDENTITY, flap_rot, class, false, live_flaps, true);
+            for wx in [-0.28_f32, 0.28_f32] {
                 box_part(parent, meshes, &carbon_mat, Vec3::new(0.03, 0.26, 0.08), Transform::from_xyz(wx, 0.18, 0.58));
-            }
-            for ex in [-0.43_f32, 0.43_f32] {
-                box_part(parent, meshes, accent_mat, Vec3::new(0.02, 0.20, 0.22), Transform::from_xyz(ex, 0.29, 0.60));
             }
             box_part(parent, meshes, &headlight_mat, Vec3::new(0.50, 0.04, 0.03), Transform::from_xyz(0.0, 0.02, -0.66));
             box_part(parent, meshes, &taillight_mat, Vec3::new(0.48, 0.05, 0.04), Transform::from_xyz(0.0, 0.07, 0.64));
@@ -465,22 +449,24 @@ pub fn build_car_visuals(
     signature_parts(parent, meshes, class, &carbon_mat, accent_mat);
 
 
-    // Aero wing mirrors + side racing number plates
+    // Aero wing mirrors + side racing number plates, seated on the hull instead
+    // of floating beside it: the plate sits in the bodywork, the mirror on a stalk.
+    let hull_half = radius * scale.x;
     for side in [-1.0_f32, 1.0_f32] {
         parent.spawn((
             Mesh3d(mirror_stalk_mesh.clone()),
             MeshMaterial3d(carbon_mat.clone()),
-            Transform::from_xyz(side * 0.31, 0.085, -0.22),
+            Transform::from_xyz(side * (hull_half - 0.02), 0.085, -0.22),
         ));
         parent.spawn((
             Mesh3d(mirror_housing_mesh.clone()),
             MeshMaterial3d(body_mat.clone()),
-            Transform::from_xyz(side * 0.36, 0.095, -0.22),
+            Transform::from_xyz(side * (hull_half + 0.03), 0.095, -0.22),
         ));
         parent.spawn((
             Mesh3d(number_plate_mesh.clone()),
             MeshMaterial3d(stripe_mat.clone()),
-            Transform::from_xyz(side * 0.36, 0.015, 0.05),
+            Transform::from_xyz(side * (hull_half - 0.004), 0.015, 0.05),
         ));
     }
 

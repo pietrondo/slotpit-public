@@ -177,17 +177,20 @@ pub(super) fn build_x_crossover_rails_mesh(track: &TrackSpline, half_width: f32,
     };
 
     for (i, bead) in track.beads.iter().enumerate().take(count) {
-        if !bead.can_switch_lane || i % 6 != 0 {
+        if !bead.can_switch_lane {
             continue;
         }
-        let next = (i + 4) % count;
-        if !track.beads[next].can_switch_lane {
+        // One X per gate, from the first bead of the window to the last one.
+        if i > 0 && track.beads[i - 1].can_switch_lane {
             continue;
         }
-        let a = bead;
-        let b = &track.beads[next];
-        push_diag(a, b, l0, l1);
-        push_diag(a, b, l1, l0);
+        let mut last = i;
+        while last + 1 < count && track.beads[last + 1].can_switch_lane && last - i < 6 {
+            last += 1;
+        }
+        let b = &track.beads[last];
+        push_diag(bead, b, l0, l1);
+        push_diag(bead, b, l1, l0);
     }
 
     Mesh::new(

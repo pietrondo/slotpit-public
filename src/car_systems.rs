@@ -354,10 +354,13 @@ pub fn player_input_system(
     physics.brake += (brake_target - physics.brake) * brake_ramp;
 
     // Digital slot car lane-change pre-arming (Carrera/Scalextric/oXigen style):
-    // press anytime before a crossover gate to arm the IR/RF switch request.
+    // the button only works when a crossover gate is close ahead.
     if !deslot.is_desloted {
+        let gate_in_reach = track.next_gate_ahead(dist.distance, 16.0).is_some();
         let prev_armed = car.pending_lane_switch;
-        if want_lane_left {
+        if !gate_in_reach {
+            car.pending_lane_switch = None;
+        } else if want_lane_left {
             car.pending_lane_switch = if car.target_lane != 0 { Some(0) } else { None };
         } else if want_lane_right {
             car.pending_lane_switch = if car.target_lane != 1 { Some(1) } else { None };

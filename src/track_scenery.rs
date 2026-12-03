@@ -25,40 +25,30 @@ pub fn spawn_trackside_scenery(
     });
     let trunk_mesh = meshes.add(Cylinder::new(0.14, 0.9));
     let foliage_mesh = meshes.add(Cone::new(0.68, 2.0));
-    let tree_spots = [
-        (-29.5_f32, 16.5_f32),
-        (-30.0, -17.5),
-        (-16.0, -24.5),
-        (0.0, -25.0),
-        (17.5, -24.0),
-        (30.0, -16.5),
-        (30.5, 16.0),
-        (16.0, 21.0),
-        (-15.5, 21.0),
-        (0.0, 0.5),
-    ];
-    for (tx, tz) in tree_spots {
-        let p = Vec3::new(tx, 0.0, tz);
-        let clear = track.beads.iter().all(|b| {
-            Vec2::new(b.position.x - p.x, b.position.z - p.z).length() > 3.6
-        });
-        if !clear {
-            continue;
-        }
+    // Trees spaced along the lap, outside the barriers and alternating sides, so
+    // every circuit gets them where its ribbon actually runs.
+    let mut tree_at = 10.0_f32;
+    let mut tree_side = 1.0_f32;
+    while tree_at < track.total_length {
+        let (_, bead) = track.sample_at_distance(tree_at);
+        let offset = 7.5 + (tree_at * 0.11).sin().abs() * 3.5;
+        let base = track.lane_world_position(&bead, tree_side * offset) + bead.normal * 0.45;
         commands.spawn((
             Mesh3d(trunk_mesh.clone()),
             MeshMaterial3d(trunk_mat.clone()),
-            Transform::from_xyz(tx, 0.45, tz),
+            Transform::from_translation(base),
             TrackEntity,
             DespawnOnExit(GameState::Racing),
         ));
         commands.spawn((
             Mesh3d(foliage_mesh.clone()),
             MeshMaterial3d(foliage_mat.clone()),
-            Transform::from_xyz(tx, 1.75, tz),
+            Transform::from_translation(base + bead.normal * 1.30),
             TrackEntity,
             DespawnOnExit(GameState::Racing),
         ));
+        tree_at += 29.0;
+        tree_side = -tree_side;
     }
 
     // Sponsor gantry billboards around the perimeter
@@ -67,42 +57,31 @@ pub fn spawn_trackside_scenery(
         Color::srgb(1.0, 0.28, 0.22),
         Color::srgb(0.20, 0.95, 0.55),
     ];
-    for (idx, (bx, bz, yaw)) in [
-        (-12.0_f32, 21.5_f32, 0.0_f32),
-        (14.0, -23.5, std::f32::consts::PI),
-        (29.8, 0.0, -std::f32::consts::FRAC_PI_2),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let p = Vec3::new(bx, 0.0, bz);
-        if !track
-            .beads
-            .iter()
-            .all(|b| Vec2::new(b.position.x - p.x, b.position.z - p.z).length() > 3.4)
-        {
-            continue;
-        }
+    for (idx, frac) in [0.18_f32, 0.52, 0.84].iter().enumerate() {
+        let (_, bead) = track.sample_at_distance(track.total_length * frac);
+        let right = bead.tangent.cross(bead.normal).normalize_or_zero();
+        let p = track.lane_world_position(&bead, 6.6) + bead.normal * 0.95;
         let col = sponsor_colors[idx % sponsor_colors.len()];
         let sign_mat = materials.add(StandardMaterial {
             base_color: col,
             emissive: LinearRgba::from(col) * 1.15,
             ..default()
         });
-        let rot = Quat::from_rotation_y(yaw);
+        // The flat side faces the track, so it reads from the cockpit.
+        let rot = Transform::from_translation(p).looking_to(-right, Vec3::Y).rotation;
         commands.spawn((
             Mesh3d(meshes.add(Cuboid::new(3.8, 0.95, 0.14))),
             MeshMaterial3d(sign_mat),
-            Transform::from_xyz(bx, 0.95, bz).with_rotation(rot),
+            Transform::from_translation(p).with_rotation(rot),
             TrackEntity,
             DespawnOnExit(GameState::Racing),
         ));
         for leg in [-1.6_f32, 1.6_f32] {
-            let offset = rot * Vec3::new(leg, 0.35, 0.0);
+            let offset = rot * Vec3::new(leg, -0.35, 0.0);
             commands.spawn((
                 Mesh3d(meshes.add(Cuboid::new(0.12, 0.70, 0.14))),
                 MeshMaterial3d(mast_mat.clone()),
-                Transform::from_translation(Vec3::new(bx, 0.0, bz) + offset).with_rotation(rot),
+                Transform::from_translation(p + offset).with_rotation(rot),
                 TrackEntity,
                 DespawnOnExit(GameState::Racing),
             ));
@@ -125,7 +104,6 @@ pub fn spawn_trackside_scenery(
     let mut index = 0;
     while at < track.total_length {
         let (_, bead) = track.sample_at_distance(at);
-        let right = Vec2::new(-bead.tangent.z, bead.tangent.x).normalize_or_zero();
         let mat = if index % 2 == 0 {
             holo_cyan.clone()
         } else {
@@ -133,21 +111,25 @@ pub fn spawn_trackside_scenery(
         };
         let half = 3.9;
         for side in [-1.0_f32, 1.0] {
-            let offset = Vec3::new(right.x, 0.0, right.y) * (half * side);
+            let post = track.lane_world_position(&bead, half * side) + bead.normal * 1.6;
             commands.spawn((
                 Mesh3d(meshes.add(Cuboid::new(0.16, 3.2, 0.16))),
                 MeshMaterial3d(mat.clone()),
-                Transform::from_translation(bead.position + offset + Vec3::Y * 1.6),
+                Transform::from_translation(post),
                 TrackEntity,
                 DespawnOnExit(GameState::Racing),
             ));
         }
-        let yaw = bead.tangent.x.atan2(bead.tangent.z) + std::f32::consts::FRAC_PI_2;
+        // The bar spans the two posts, so on a banked turn it leans with them.
+        let across = track.lane_world_position(&bead, half) - track.lane_world_position(&bead, -half);
+        let bar_rot = Quat::from_rotation_arc(Vec3::X, across.normalize_or_zero());
         commands.spawn((
             Mesh3d(meshes.add(Cuboid::new(half * 2.0, 0.16, 0.16))),
             MeshMaterial3d(mat),
-            Transform::from_translation(bead.position + Vec3::Y * 3.2)
-                .with_rotation(Quat::from_rotation_y(yaw)),
+            Transform::from_translation(
+                track.lane_world_position(&bead, 0.0) + bead.normal * 3.2,
+            )
+            .with_rotation(bar_rot),
             TrackEntity,
             DespawnOnExit(GameState::Racing),
         ));
@@ -173,12 +155,11 @@ pub fn spawn_trackside_scenery(
     let mut palm_side = 1.0_f32;
     while palm_at < track.total_length {
         let (_, bead) = track.sample_at_distance(palm_at);
-        let right = Vec2::new(-bead.tangent.z, bead.tangent.x).normalize_or_zero();
-        let base = bead.position + Vec3::new(right.x, 0.0, right.y) * (5.4 * palm_side);
+        let base = track.lane_world_position(&bead, 5.4 * palm_side);
         commands.spawn((
             Mesh3d(trunk_mesh.clone()),
             MeshMaterial3d(palm_trunk.clone()),
-            Transform::from_translation(base + Vec3::Y * 0.95),
+            Transform::from_translation(base + bead.normal * 0.95),
             TrackEntity,
             DespawnOnExit(GameState::Racing),
         ));
@@ -187,7 +168,7 @@ pub fn spawn_trackside_scenery(
             commands.spawn((
                 Mesh3d(frond_mesh.clone()),
                 MeshMaterial3d(palm_frond.clone()),
-                Transform::from_translation(base + Vec3::Y * 1.95)
+                Transform::from_translation(base + bead.normal * 1.95)
                     .with_rotation(Quat::from_rotation_y(angle) * Quat::from_rotation_x(0.45)),
                 TrackEntity,
                 DespawnOnExit(GameState::Racing),
@@ -213,7 +194,7 @@ pub fn spawn_trackside_scenery(
         commands.spawn((
             Mesh3d(crystal_mesh.clone()),
             MeshMaterial3d(crystal_mat.clone()),
-            Transform::from_translation(bead.position + Vec3::Y * height).with_rotation(
+            Transform::from_translation(bead.position + bead.normal * height).with_rotation(
                 Quat::from_rotation_y(std::f32::consts::FRAC_PI_4)
                     * Quat::from_rotation_z(std::f32::consts::FRAC_PI_4),
             ),
